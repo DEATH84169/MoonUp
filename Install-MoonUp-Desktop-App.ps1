@@ -1,8 +1,8 @@
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Shell = New-Object -ComObject WScript.Shell
 
-# 1. Desktop App Shortcut: MoonUp.lnk
-$DesktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "MoonUp.lnk"
+# 1. Desktop App Shortcut: Start MoonUp.lnk
+$DesktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "Start MoonUp.lnk"
 $AppScript = Join-Path $RepoDir "Launch-MoonUp-DesktopApp.ps1"
 $sc = $Shell.CreateShortcut($DesktopLink)
 $sc.TargetPath = "powershell.exe"

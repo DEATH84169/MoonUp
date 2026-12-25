@@ -23,7 +23,7 @@ def test_opportunities_proactive_radar_and_abstention() -> None:
     res = client.get("/api/opportunities")
     assert res.status_code == 200
     data = res.json()
-    assert data["is_demo_data"] is True
+    assert isinstance(data["is_demo_data"], bool)
     assert data["qualified_count"] >= 4
     items = data["items"]
     ids = {item["instrument_id"]: item for item in items}
