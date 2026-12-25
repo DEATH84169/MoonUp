@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.vite/
+# Note: keep frontend/dist tracked OR build on install? Let's ignore node_modules and build dist cleanly, or ignore dist if built by launcher.
+# Actually, let's ignore frontend/node_modules and .env, and keep local SQLite DB ignored.
+data/*.db
+data/*.sqlite*
+*.log
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

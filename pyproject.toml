@@ -1,0 +1,14 @@
+[project]
+name = "moonup"
+version = "0.1.0"
+description = "MoonUp — India-first investment intelligence web platform with Pear contextual assistant"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
