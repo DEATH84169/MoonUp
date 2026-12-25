@@ -61,6 +61,13 @@ export const api = {
     });
     return fetchJson<OpportunitiesResponse>(`/api/opportunities?${sp.toString()}`);
   },
+  refreshLiveData: () =>
+    fetchJson<{
+      refreshed_count: number;
+      updated_instruments: string[];
+      errors: string[];
+      last_refresh_at?: string | null;
+    }>("/api/data-refresh", { method: "POST" }),
   getOpportunityDetail: (id: string) =>
     fetchJson<InstrumentDetail>(`/api/opportunities/${encodeURIComponent(id)}`),
   runComparison: (req: ComparisonRequest) =>

@@ -13,6 +13,9 @@ from backend.models import (
     PearChatResponse,
     PearFactItem,
 )
+from backend.storage import LocalStorage
+
+_storage = LocalStorage()
 
 
 CERTAINTY_PATTERNS = re.compile(
@@ -26,9 +29,10 @@ def _facts_from_instrument(inst: InstrumentDetail) -> list[PearFactItem]:
     facts: list[PearFactItem] = []
     if inst.last_value is not None:
         first_ev = inst.evidence[0] if inst.evidence else None
+        tag = "DEMO SNAPSHOT" if inst.is_demo_data else "LIVE PERSONAL FEED"
         facts.append(
             PearFactItem(
-                statement=f"{inst.last_value_label}: {inst.last_value} {inst.last_value_unit} (DEMO SNAPSHOT)",
+                statement=f"{inst.last_value_label}: {inst.last_value} {inst.last_value_unit} ({tag})",
                 as_of=inst.data_as_of,
                 source_id=first_ev.source_id if first_ev else None,
                 source_name=first_ev.source_name if first_ev else None,
@@ -54,8 +58,9 @@ def respond_with_pear(req: PearChatRequest) -> PearChatResponse:
     session_id = req.session_id or f"pear-{uuid.uuid4().hex[:8]}"
     msg = req.message.strip()
     lower = msg.lower()
-    instruments = get_all_instruments()
-    inst = get_instrument_by_id(req.instrument_id) if req.instrument_id else None
+    live_snaps = _storage.load_live_snapshots()
+    instruments = get_all_instruments(live_snaps)
+    inst = get_instrument_by_id(req.instrument_id, live_snaps) if req.instrument_id else None
 
     # Auto-detect mentioned instrument if none explicitly selected
     if inst is None:

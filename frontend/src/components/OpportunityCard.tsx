@@ -85,9 +85,13 @@ export const OpportunityCard: React.FC<Props> = ({
             {style.icon}
             {item.opportunity_display_text}
           </span>
-          {item.is_demo_data && (
+          {item.is_demo_data ? (
             <span className="inline-flex items-center rounded border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
               Demo
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded border border-emerald-400 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+              Live Quote
             </span>
           )}
         </div>

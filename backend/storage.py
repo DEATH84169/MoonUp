@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from backend.live_data import LiveInstrumentSnapshot
 from backend.models import UserSettings, WatchlistEntry
 
 
@@ -41,6 +42,24 @@ class LocalStorage:
                 CREATE TABLE IF NOT EXISTS settings (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
                     payload TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS live_snapshots (
+                    instrument_id TEXT PRIMARY KEY,
+                    retrieved_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS refresh_meta (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    last_refresh_at TEXT NOT NULL,
+                    errors_json TEXT NOT NULL
                 )
                 """
             )
@@ -99,3 +118,48 @@ class LocalStorage:
             )
             conn.commit()
         return settings
+
+    def save_live_snapshots(
+        self, snapshots: list[LiveInstrumentSnapshot], errors: list[str]
+    ) -> None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            for snap in snapshots:
+                conn.execute(
+                    """
+                    INSERT INTO live_snapshots (instrument_id, retrieved_at, payload)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(instrument_id) DO UPDATE SET
+                        retrieved_at = excluded.retrieved_at,
+                        payload = excluded.payload
+                    """,
+                    (snap.instrument_id, snap.retrieved_at, snap.model_dump_json()),
+                )
+            conn.execute(
+                """
+                INSERT INTO refresh_meta (id, last_refresh_at, errors_json)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    last_refresh_at = excluded.last_refresh_at,
+                    errors_json = excluded.errors_json
+                """,
+                (now, json.dumps(errors)),
+            )
+            conn.commit()
+
+    def load_live_snapshots(self) -> dict[str, LiveInstrumentSnapshot]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT instrument_id, payload FROM live_snapshots").fetchall()
+        out: dict[str, LiveInstrumentSnapshot] = {}
+        for row in rows:
+            out[row["instrument_id"]] = LiveInstrumentSnapshot(**json.loads(row["payload"]))
+        return out
+
+    def get_refresh_meta(self) -> tuple[Optional[str], list[str]]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT last_refresh_at, errors_json FROM refresh_meta WHERE id = 1"
+            ).fetchone()
+        if not row:
+            return None, []
+        return row["last_refresh_at"], json.loads(row["errors_json"])

@@ -17,6 +17,7 @@ from backend.data_catalog import (
     get_all_instruments,
     get_instrument_by_id,
 )
+from backend.live_data import fetch_all_live_snapshots
 from backend.models import (
     ComparisonRequest,
     ComparisonResponse,
@@ -61,11 +62,15 @@ def _to_summary(inst: InstrumentDetail) -> InstrumentSummary:
 
 @app.get("/api/health")
 def health() -> dict:
+    snaps = storage.load_live_snapshots()
+    last_refresh, _ = storage.get_refresh_meta()
     return {
         "status": "ok",
         "app": "MoonUp",
         "assistant": "Pear",
-        "mode": "phase_1_demo_prototype",
+        "mode": "phase_2_personal_live_hybrid" if snaps else "phase_1_demo_prototype",
+        "live_feeds_cached": len(snaps),
+        "last_live_refresh_at": last_refresh,
         "timezone": "Asia/Kolkata",
         "currency": "INR",
         "analysis_as_of": ANALYSIS_TS,
@@ -75,9 +80,23 @@ def health() -> dict:
     }
 
 
+@app.post("/api/data-refresh")
+def refresh_live_data() -> dict:
+    snapshots, errors = fetch_all_live_snapshots()
+    if snapshots:
+        storage.save_live_snapshots(snapshots, errors)
+    last_refresh, stored_errors = storage.get_refresh_meta()
+    return {
+        "refreshed_count": len(snapshots),
+        "updated_instruments": [s.instrument_id for s in snapshots],
+        "errors": errors if snapshots else (errors or stored_errors),
+        "last_refresh_at": last_refresh,
+    }
+
+
 @app.get("/api/instruments", response_model=list[InstrumentSummary])
 def list_instruments(asset_type: Optional[str] = Query(default=None)) -> list[InstrumentSummary]:
-    items = get_all_instruments()
+    items = get_all_instruments(storage.load_live_snapshots())
     if asset_type and asset_type != "all":
         items = [i for i in items if i.asset_class == asset_type]
     return [_to_summary(i) for i in items]
@@ -93,7 +112,7 @@ def list_opportunities(
     sort_by: str = Query(default="score_desc", description="score_desc | risk_asc | evidence_desc"),
     q: Optional[str] = Query(default=None),
 ) -> dict:
-    items = get_all_instruments()
+    items = get_all_instruments(storage.load_live_snapshots())
 
     if asset_type and asset_type != "all":
         if asset_type == "fixed_income":
@@ -147,8 +166,12 @@ def list_opportunities(
         )
 
     qualified_count = sum(1 for i in items if i.eligible_for_ranking)
+    live_count = sum(1 for i in items if not i.is_demo_data)
+    last_refresh, _ = storage.get_refresh_meta()
     return {
-        "is_demo_data": True,
+        "is_demo_data": live_count == 0,
+        "live_count": live_count,
+        "last_live_refresh_at": last_refresh,
         "analysis_as_of": ANALYSIS_TS,
         "data_as_of": AS_OF_TS,
         "total_returned": len(items),
@@ -164,7 +187,7 @@ def list_opportunities(
 
 @app.get("/api/opportunities/{instrument_id}", response_model=InstrumentDetail)
 def get_opportunity_detail(instrument_id: str) -> InstrumentDetail:
-    inst = get_instrument_by_id(instrument_id)
+    inst = get_instrument_by_id(instrument_id, storage.load_live_snapshots())
     if inst is None:
         raise HTTPException(status_code=404, detail=f"Instrument '{instrument_id}' not found")
     return inst
@@ -172,7 +195,7 @@ def get_opportunity_detail(instrument_id: str) -> InstrumentDetail:
 
 @app.get("/api/instruments/{instrument_id}/evidence")
 def get_instrument_evidence(instrument_id: str) -> dict:
-    inst = get_instrument_by_id(instrument_id)
+    inst = get_instrument_by_id(instrument_id, storage.load_live_snapshots())
     if inst is None:
         raise HTTPException(status_code=404, detail=f"Instrument '{instrument_id}' not found")
     return {
@@ -187,7 +210,7 @@ def get_instrument_evidence(instrument_id: str) -> dict:
 
 @app.get("/api/instruments/{instrument_id}/scenarios")
 def get_instrument_scenarios(instrument_id: str, horizon: Optional[int] = Query(default=None)) -> dict:
-    inst = get_instrument_by_id(instrument_id)
+    inst = get_instrument_by_id(instrument_id, storage.load_live_snapshots())
     if inst is None:
         raise HTTPException(status_code=404, detail=f"Instrument '{instrument_id}' not found")
     # Support horizon parameter transparently while keeping demo base scenario intact
@@ -200,7 +223,7 @@ def get_instrument_scenarios(instrument_id: str, horizon: Optional[int] = Query(
 
 @app.post("/api/comparisons", response_model=ComparisonResponse)
 def compare_assets(req: ComparisonRequest) -> ComparisonResponse:
-    return run_cross_asset_comparison(req, get_all_instruments())
+    return run_cross_asset_comparison(req, get_all_instruments(storage.load_live_snapshots()))
 
 
 @app.post("/api/pear/chat", response_model=PearChatResponse)
@@ -228,9 +251,15 @@ def model_evaluations() -> dict:
 
 @app.get("/api/data-status")
 def data_status() -> dict:
-    items = get_all_instruments()
+    snaps = storage.load_live_snapshots()
+    items = get_all_instruments(snaps)
+    last_refresh, refresh_errors = storage.get_refresh_meta()
+    live_sources = [inst.evidence[0] for inst in items if not inst.is_demo_data and inst.evidence]
     return {
-        "is_demo_data": True,
+        "is_demo_data": len(snaps) == 0,
+        "live_feeds_active": len(snaps),
+        "last_live_refresh_at": last_refresh,
+        "last_refresh_errors": refresh_errors,
         "analysis_as_of": ANALYSIS_TS,
         "data_as_of": AS_OF_TS,
         "coverage": {
@@ -242,13 +271,13 @@ def data_status() -> dict:
         "source_hierarchy_policy": [
             "Tier 1: Original filings & regulator/exchange disclosures (NSE/BSE/SEBI)",
             "Tier 2: Official financial/statistical authorities (RBI, Ministry of Finance)",
-            "Tier 3: Licensed market/financial-data vendors (required prior to production launch)",
-            "Tier 4: AMFI & fund/AMC disclosures",
+            "Tier 3: Personal-use market data feeds (Yahoo Finance NSE/BSE EOD charts)",
+            "Tier 4: AMFI & fund/AMC disclosures (live daily NAV via MFAPI/AMFI)",
             "Tier 5: Issuer & product documents (FD rate cards, DICGC, bond terms)",
             "Tier 6: Established financial journalism (corroboration only)",
             "Tier 7: Social/forums (sentiment lead only — never sole fact basis)",
         ],
-        "sources": list(EVIDENCE_CATALOG.values()),
+        "sources": [*live_sources, *list(EVIDENCE_CATALOG.values())],
     }
 
 

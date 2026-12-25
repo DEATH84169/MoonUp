@@ -73,9 +73,15 @@ export const InstrumentDetailView: React.FC<Props> = ({
               <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {detail.asset_class_display}
               </span>
-              <span className="rounded-md border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                DEMO / PROTOTYPE RESEARCH
-              </span>
+              {detail.is_demo_data ? (
+                <span className="rounded-md border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                  DEMO / PROTOTYPE RESEARCH
+                </span>
+              ) : (
+                <span className="rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  LIVE PERSONAL QUOTE · PROTOTYPE QUANT
+                </span>
+              )}
               <span className="rounded-md border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
                 Data quality: <strong className="uppercase">{detail.data_quality_status}</strong>
               </span>

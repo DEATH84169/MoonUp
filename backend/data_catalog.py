@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Optional
+
 from backend.models import (
     ClaimEvidence,
     CostsTaxLiquidity,
@@ -9,6 +11,9 @@ from backend.models import (
     ScenarioCase,
     ScenarioModule,
 )
+
+if TYPE_CHECKING:
+    from backend.live_data import LiveInstrumentSnapshot
 
 
 AS_OF_TS = "2026-12-24T15:30:00+05:30"
@@ -212,8 +217,8 @@ EVIDENCE_CATALOG: dict[str, ClaimEvidence] = {
         source_tier_label="Tier 2 · Official Financial / Statistical Authority",
         url="https://rbiretaildirect.org.in/",
         document_ref="RBI-GSEC-10Y-DEMO",
-        claim_summary="10-year benchmark sovereign yield ~6.85% p.a.; modified duration ~6.9 years creates mark-to-market rate sensitivity.",
-        metric_value="YTM 6.85% | Mod. Duration 6.9y",
+        claim_summary="10-year benchmark sovereign yield ~7.24% p.a. (Dec 2026); modified duration ~6.9 years creates mark-to-market rate sensitivity.",
+        metric_value="YTM 7.24% | Mod. Duration 6.9y",
         published_at="2026-12-24T17:00:00+05:30",
         effective_at="2026-12-24T15:30:00+05:30",
         retrieved_at=RETRIEVED_TS,
@@ -229,8 +234,8 @@ EVIDENCE_CATALOG: dict[str, ClaimEvidence] = {
         source_tier_label="Tier 5 · Issuer & Product Documents",
         url="https://www.dicgc.org.in/",
         document_ref="BANK-FD-3Y-DEMO",
-        claim_summary="Contractual 3-year retail term deposit rate ~6.75% p.a.; DICGC insured up to ₹5 lakh per depositor per bank.",
-        metric_value="Rate 6.75% p.a. | DICGC ₹5L cap",
+        claim_summary="Contractual 3-year retail term deposit rate 6.30% p.a. (SBI effective Dec 15, 2026); DICGC insured up to ₹5 lakh per depositor per bank.",
+        metric_value="Rate 6.30% p.a. | DICGC ₹5L cap",
         published_at="2026-12-15T12:00:00+05:30",
         effective_at="2026-12-15T00:00:00+05:30",
         retrieved_at=RETRIEVED_TS,
@@ -772,7 +777,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         last_value_unit="INR (per ₹100 face)",
         last_value_label="Demo Clean Price",
         possible_return_label="Contractual YTM + rate sensitivity",
-        possible_return_display="6.85% YTM (Held to maturity)",
+        possible_return_display="7.24% YTM (Held to maturity)",
         opportunity_score=72,
         opportunity_label="promising",
         opportunity_display_text="Promising",
@@ -786,7 +791,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         forecast_reliability_label="High · Sovereign contractual cash flows",
         risk_score=24,
         risk_level="low",
-        why_this_appeared="Zero sovereign default risk (INR), ~6.85% YTM above expected 5.5% CPI, and upside optionality if RBI eases rates.",
+        why_this_appeared="Zero sovereign default risk (INR), ~7.24% YTM above expected 5.5% CPI, and upside optionality if RBI eases rates.",
         source_ids=["ev-rbi-gsec-1"],
         model_version="moonup-demo-fixedincome-v0.1",
         validation_run_id="demo-val-2026-12-24",
@@ -814,7 +819,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         holding_horizon_guidance="Hold 5–10 years (or to maturity) to neutralize interim price volatility.",
         exit_invalidation_conditions=["Exit before maturity only if yields compress sharply or liquidity is urgently needed."],
         instrument_metrics=[
-            MetricItem(key="ytm", label="Yield to Maturity (YTM)", value="6.85% p.a.", as_of=AS_OF_TS, fact_or_estimate="contractual_term", source_id="ev-rbi-gsec-1"),
+            MetricItem(key="ytm", label="Yield to Maturity (YTM)", value="7.24% p.a.", as_of=AS_OF_TS, fact_or_estimate="contractual_term", source_id="ev-rbi-gsec-1"),
             MetricItem(key="mod_dur", label="Modified Duration", value="6.9 years", as_of=AS_OF_TS, fact_or_estimate="verified_fact", source_id="ev-rbi-gsec-1"),
             MetricItem(key="credit", label="Credit Rating / Issuer", value="Sovereign (Govt. of India)", as_of=AS_OF_TS, fact_or_estimate="verified_fact", source_id="ev-rbi-gsec-1"),
             MetricItem(key="ter", label="Platform Fee (RBI Retail Direct)", value="0.00%", as_of=AS_OF_TS, fact_or_estimate="verified_fact", source_id="ev-rbi-gsec-1"),
@@ -827,7 +832,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
             tax_summary="Semi-annual coupons taxed at income slab; capital gains depend on holding period.",
             inflation_sensitivity="Fixed nominal coupons lose real value if inflation stays persistently above ~6.5%.",
         ),
-        annual_return_assumptions={"best_annual_pct": 9.5, "base_annual_pct": 6.85, "worst_annual_pct": 4.2},
+        annual_return_assumptions={"best_annual_pct": 9.8, "base_annual_pct": 7.24, "worst_annual_pct": 4.5},
         scenarios=_make_scenarios(
             horizon_days=365,
             horizon_label="12-month horizon (Mark-to-Market)",
@@ -867,11 +872,11 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         data_quality_status="valid",
         horizon_days=1095,
         horizon_label="3 Years (Contractual)",
-        last_value=6.75,
+        last_value=6.30,
         last_value_unit="% p.a.",
         last_value_label="Contractual Rate",
         possible_return_label="Contractual interest rate (pre-tax)",
-        possible_return_display="6.75% p.a. fixed (Pre-tax)",
+        possible_return_display="6.30% p.a. fixed (Pre-tax)",
         opportunity_score=58,
         opportunity_label="mixed_neutral",
         opportunity_display_text="Mixed / Neutral",
@@ -885,7 +890,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         forecast_reliability_label="Very High · Contractual nominal return",
         risk_score=14,
         risk_level="low",
-        why_this_appeared="Capital stability and known nominal cash flow for 1–3 year goals, but 30% tax-slab drag reduces real post-tax return near ~4.7%.",
+        why_this_appeared="Capital stability and known nominal cash flow for 1–3 year goals, but 30% tax-slab drag reduces real post-tax return near ~4.4%.",
         source_ids=["ev-sbi-fd-1"],
         model_version="moonup-demo-deposit-v0.1",
         validation_run_id="demo-val-2026-12-24",
@@ -910,10 +915,10 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
         holding_horizon_guidance="Match exact FD tenure to expected cash need date.",
         exit_invalidation_conditions=["Avoid breaking prematurely unless emergency requires it."],
         instrument_metrics=[
-            MetricItem(key="rate", label="Contractual Interest Rate", value="6.75% p.a.", as_of=AS_OF_TS, fact_or_estimate="contractual_term", source_id="ev-sbi-fd-1"),
+            MetricItem(key="rate", label="Contractual Interest Rate", value="6.30% p.a.", as_of=AS_OF_TS, fact_or_estimate="contractual_term", source_id="ev-sbi-fd-1"),
             MetricItem(key="dicgc", label="DICGC Deposit Insurance", value="Up to ₹5,00,000", as_of=AS_OF_TS, fact_or_estimate="verified_fact", source_id="ev-sbi-fd-1", note="Per depositor per bank"),
             MetricItem(key="penalty", label="Premature Exit Penalty", value="0.50% – 1.00%", as_of=AS_OF_TS, fact_or_estimate="contractual_term", source_id="ev-sbi-fd-1"),
-            MetricItem(key="post_tax_30", label="Illustrative Post-Tax (30% slab)", value="~4.73% p.a.", as_of=AS_OF_TS, fact_or_estimate="model_estimate"),
+            MetricItem(key="post_tax_30", label="Illustrative Post-Tax (30% slab)", value="~4.41% p.a.", as_of=AS_OF_TS, fact_or_estimate="model_estimate"),
         ],
         costs_tax_liquidity=CostsTaxLiquidity(
             fee_or_expense_ratio_pct=0.0,
@@ -923,7 +928,7 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
             tax_summary="Interest fully taxable at marginal income tax slab; TDS deducted above statutory threshold.",
             inflation_sensitivity="High real-return erosion if inflation exceeds post-tax interest rate.",
         ),
-        annual_return_assumptions={"best_annual_pct": 6.75, "base_annual_pct": 6.75, "worst_annual_pct": 5.75},
+        annual_return_assumptions={"best_annual_pct": 6.30, "base_annual_pct": 6.30, "worst_annual_pct": 5.30},
         scenarios=_make_scenarios(
             horizon_days=365,
             horizon_label="12-month horizon (Contractual)",
@@ -1326,12 +1331,159 @@ INSTRUMENT_CATALOG: list[InstrumentDetail] = [
 ]
 
 
-def get_all_instruments() -> list[InstrumentDetail]:
-    return INSTRUMENT_CATALOG
+def _overlay_snapshot(
+    inst: InstrumentDetail, snap: "LiveInstrumentSnapshot"
+) -> InstrumentDetail:
+    item = inst.model_copy(deep=True)
+    item.is_demo_data = False
+    item.last_value = snap.last_value
+    item.last_value_unit = snap.last_value_unit
+    item.last_value_label = "Live NAV" if item.asset_class == "mutual_fund" else "Live Market Price"
+    item.data_as_of = snap.data_as_of
+    item.analysis_as_of = snap.retrieved_at
+
+    # Update Scenario module reference value and derived rupee projections
+    if item.scenarios.scenarios_available:
+        item.scenarios.entry_reference_label = item.last_value_label
+        item.scenarios.entry_reference_value = snap.last_value
+        item.scenarios.entry_reference_unit = snap.last_value_unit
+        item.scenarios.forecast_created_at = snap.retrieved_at
+
+    live_source_id = f"live-{snap.instrument_id}"
+    live_ev = ClaimEvidence(
+        source_id=live_source_id,
+        title=f"Live Personal Feed: {snap.source_symbol}",
+        source_name=snap.source_name,
+        source_tier=4 if snap.source_kind == "mfapi" else 3,
+        source_tier_label=(
+            "Tier 4 · Live AMFI NAV Feed"
+            if snap.source_kind == "mfapi"
+            else "Tier 3 · Live Personal Market Feed"
+        ),
+        url=snap.source_url,
+        document_ref=snap.source_symbol,
+        claim_summary=(
+            f"Latest verified price/NAV: {snap.last_value} {snap.last_value_unit} as of {snap.data_as_of}. "
+            + (f"1Y return: {snap.return_1y_pct:+.2f}%. " if snap.return_1y_pct is not None else "")
+            + (
+                f"1Y annualized volatility: {snap.annualized_volatility_1y_pct:.2f}%."
+                if snap.annualized_volatility_1y_pct is not None
+                else ""
+            )
+        ),
+        metric_value=f"{snap.last_value} {snap.last_value_unit}",
+        published_at=snap.data_as_of,
+        effective_at=snap.data_as_of,
+        retrieved_at=snap.retrieved_at,
+        parser_version=f"moonup-live-{snap.source_kind}-v1",
+        corroboration_status="primary_only",
+        license_note="Personal research feed fetched locally; not licensed for commercial redistribution.",
+    )
+    item.source_ids = [live_source_id, *item.source_ids]
+    item.evidence = [live_ev, *item.evidence]
+
+    extra_metrics: list[MetricItem] = [
+        MetricItem(
+            key="live_quote",
+            label=item.last_value_label,
+            value=f"{snap.last_value} {snap.last_value_unit}",
+            as_of=snap.data_as_of,
+            fact_or_estimate="verified_fact",
+            source_id=live_source_id,
+            note=snap.source_name,
+        )
+    ]
+    if snap.return_1y_pct is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_1y_ret",
+                label="Live 1Y Trailing Return",
+                value=f"{snap.return_1y_pct:+.2f}%",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+    if snap.return_3y_cagr_pct is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_3y_cagr",
+                label="Live 3Y CAGR (AMFI)",
+                value=f"{snap.return_3y_cagr_pct:+.2f}%",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+    if snap.return_5y_cagr_pct is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_5y_cagr",
+                label="Live 5Y CAGR (AMFI)",
+                value=f"{snap.return_5y_cagr_pct:+.2f}%",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+    if snap.annualized_volatility_1y_pct is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_vol_1y",
+                label="Live 1Y Annualized Volatility",
+                value=f"{snap.annualized_volatility_1y_pct:.2f}%",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+    if snap.max_drawdown_1y_pct is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_mdd_1y",
+                label="Live 1Y Max Drawdown",
+                value=f"{snap.max_drawdown_1y_pct:.2f}%",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+    if snap.week52_low is not None and snap.week52_high is not None:
+        extra_metrics.append(
+            MetricItem(
+                key="live_52w_range",
+                label="Live 52-Week Range",
+                value=f"₹{snap.week52_low} – ₹{snap.week52_high}",
+                as_of=snap.data_as_of,
+                fact_or_estimate="verified_fact",
+                source_id=live_source_id,
+            )
+        )
+
+    item.instrument_metrics = [*extra_metrics, *item.instrument_metrics]
+    return item
 
 
-def get_instrument_by_id(instrument_id: str) -> InstrumentDetail | None:
+def get_all_instruments(
+    live_snapshots: Optional[dict[str, "LiveInstrumentSnapshot"]] = None,
+) -> list[InstrumentDetail]:
+    if not live_snapshots:
+        return INSTRUMENT_CATALOG
+    return [
+        _overlay_snapshot(item, live_snapshots[item.instrument_id])
+        if item.instrument_id in live_snapshots
+        else item
+        for item in INSTRUMENT_CATALOG
+    ]
+
+
+def get_instrument_by_id(
+    instrument_id: str,
+    live_snapshots: Optional[dict[str, "LiveInstrumentSnapshot"]] = None,
+) -> InstrumentDetail | None:
     for item in INSTRUMENT_CATALOG:
         if item.instrument_id == instrument_id:
+            if live_snapshots and instrument_id in live_snapshots:
+                return _overlay_snapshot(item, live_snapshots[instrument_id])
             return item
     return None

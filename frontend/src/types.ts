@@ -157,6 +157,8 @@ export interface InstrumentDetail extends InstrumentSummary {
 
 export interface OpportunitiesResponse {
   is_demo_data: boolean;
+  live_count?: number;
+  last_live_refresh_at?: string | null;
   analysis_as_of: string;
   data_as_of: string;
   total_returned: number;

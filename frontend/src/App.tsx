@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Compass,
   Moon,
+  RefreshCw,
   Search,
   Sparkles,
   Sun,
@@ -55,6 +56,24 @@ export function App() {
   // Pear state
   const [pearMobileOpen, setPearMobileOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<PearQueuedPrompt | null>(null);
+  const [refreshingLive, setRefreshingLive] = useState(false);
+  const autoRefreshedOnce = useRef(false);
+
+  const handleRefreshLive = async () => {
+    setRefreshingLive(true);
+    try {
+      await api.refreshLiveData();
+      await loadRadar();
+      if (selectedDetail) {
+        const updated = await api.getOpportunityDetail(selectedDetail.instrument_id);
+        setSelectedDetail(updated);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Live refresh failed");
+    } finally {
+      setRefreshingLive(false);
+    }
+  };
 
   const loadRadar = async (s: UserSettings = settings) => {
     setLoadingRadar(true);
@@ -70,6 +89,10 @@ export function App() {
         q: searchQuery,
       });
       setRadar(res);
+      if (!autoRefreshedOnce.current && (res.live_count ?? 0) === 0) {
+        autoRefreshedOnce.current = true;
+        void api.refreshLiveData().then(() => loadRadar(s)).catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load MoonUp Investment Radar");
     } finally {
@@ -187,7 +210,7 @@ export function App() {
               <span>MoonUp</span>
             </button>
             <span className="hidden sm:inline-flex items-center rounded-md border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300">
-              India First · Demo Prototype
+              {radar?.live_count ? `India First · ${radar.live_count} Live Feeds` : "India First · Personal Mode"}
             </span>
           </div>
 
@@ -302,12 +325,26 @@ export function App() {
                   </div>
 
                   {radar && (
-                    <div className="text-left md:text-right text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-                      <div>
-                        Data as of: <strong className="text-slate-800 dark:text-slate-200">{formatShortDate(radar.data_as_of)}</strong>
+                    <div className="flex flex-col md:items-end gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleRefreshLive()}
+                          disabled={refreshingLive}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/60 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-60"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${refreshingLive ? "animate-spin" : ""}`} aria-hidden="true" />
+                          {refreshingLive ? "Refreshing Live Feeds..." : "Refresh Live Data"}
+                        </button>
                       </div>
                       <div>
-                        Qualified candidates: <strong>{radar.qualified_count}</strong> / {radar.total_returned} shown
+                        Live feeds: <strong className="text-emerald-600 dark:text-emerald-400">{radar.live_count ?? 0}</strong> ·
+                        Qualified: <strong>{radar.qualified_count}</strong> / {radar.total_returned} shown
+                      </div>
+                      <div>
+                        {radar.last_live_refresh_at
+                          ? `Last live sync: ${formatShortDate(radar.last_live_refresh_at)}`
+                          : `Reference as of: ${formatShortDate(radar.data_as_of)}`}
                       </div>
                     </div>
                   )}

@@ -52,8 +52,15 @@ MoonUp is an **India-first, proactive, opportunity-first investment research web
 
 ## Windows Local Quickstart
 
-### One-Click Launcher
-Double-click **`Launch-MoonUp-Windows.cmd`** in the project root (`%USERPROFILE%\Desktop\project\MoonUp`). It creates `.venv` if needed, installs Python dependencies, ensures `frontend/dist` is built, starts FastAPI at **`http://127.0.0.1:8000`**, and opens your browser.
+### One-Click Desktop App & Always-On Localhost
+1. Run `powershell -ExecutionPolicy Bypass -File Install-MoonUp-Desktop-App.ps1` once to create:
+   - A **MoonUp** Desktop App shortcut (`MoonUp.lnk`) that starts the local server silently if needed and opens `http://127.0.0.1:8000` in standalone App Mode.
+   - A Windows Startup entry (`MoonUp-Local-Server.lnk`) so `http://127.0.0.1:8000` stays continuously available at login.
+2. Or double-click **`Launch-MoonUp-Windows.cmd`** in the project root (`%USERPROFILE%\Desktop\project\MoonUp`).
+
+### Live Personal-Use Feeds (`POST /api/data-refresh`)
+- **AMFI / MFAPI.in:** Live daily mutual fund NAVs and 1Y/3Y/5Y rolling CAGRs/volatility (`120716`).
+- **NSE / BSE EOD Charts (Personal Research):** Live quotes and 1Y return/volatility/drawdown metrics for `HDFCBANK.NS`, `TCS.NS`, `GOLDBEES.NS`, and `EMBASSY.BO` cached locally in SQLite.
 
 ### Manual Run (PowerShell)
 ```powershell
